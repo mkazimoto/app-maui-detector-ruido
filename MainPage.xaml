@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="DetectorBarulho.MainPage"
+             Title="Detector de ruído"
+             BackgroundColor="#0B1220">
+    <ScrollView>
+        <VerticalStackLayout Padding="24,28" Spacing="22">
+            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="AMBIENTE" FontSize="12" CharacterSpacing="2"
+                           TextColor="#91A4BA" FontAttributes="Bold" />
+                    <Label Text="Detector de ruído" FontSize="26" FontAttributes="Bold"
+                           TextColor="#F4F7FB" />
+                </VerticalStackLayout>
+                <Border Grid.Column="1" Padding="12,7" StrokeThickness="0"
+                        BackgroundColor="#172638" StrokeShape="RoundRectangle 16"
+                        VerticalOptions="Center">
+                    <HorizontalStackLayout Spacing="7" VerticalOptions="Center">
+                        <Ellipse x:Name="LiveDot" WidthRequest="8" HeightRequest="8"
+                                 Fill="#66788A" />
+                        <Label x:Name="LiveLabel" Text="PARADO" FontSize="10"
+                               FontAttributes="Bold" TextColor="#A9B8C8"
+                               VerticalTextAlignment="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border Padding="22" BackgroundColor="#121F30" Stroke="#203249"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 26">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="NÍVEL DE INTENSIDADE" FontSize="11" CharacterSpacing="1.5"
+                           FontAttributes="Bold" TextColor="#91A4BA" />
+                    <HorizontalStackLayout Spacing="8" VerticalOptions="End">
+                        <Label x:Name="LevelLabel" Text="--" FontSize="68" FontAttributes="Bold"
+                               TextColor="#F4F7FB" LineHeight="0.9" />
+                        <Label Text="dBFS" FontSize="15" TextColor="#91A4BA"
+                               VerticalOptions="End" Margin="0,0,0,13" />
+                    </HorizontalStackLayout>
+                    <ProgressBar x:Name="LevelMeter" Progress="0" ProgressColor="#45D6A0"
+                                 BackgroundColor="#26374A" HeightRequest="8" />
+                    <Grid ColumnDefinitions="*,*,*" Margin="0,1,0,0">
+                        <Label Text="Silêncio" FontSize="11" TextColor="#91A4BA" />
+                        <Label Grid.Column="1" Text="Moderado" FontSize="11"
+                               TextColor="#91A4BA" HorizontalTextAlignment="Center" />
+                        <Label Grid.Column="2" Text="Alto" FontSize="11"
+                               TextColor="#91A4BA" HorizontalTextAlignment="End" />
+                    </Grid>
+                    <Border x:Name="StatusCard" Padding="14,12" BackgroundColor="#172638"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                            Margin="0,7,0,0">
+                        <VerticalStackLayout Spacing="3">
+                            <Label x:Name="StatusLabel" Text="Pronto para medir"
+                                   FontSize="16" FontAttributes="Bold" TextColor="#F4F7FB" />
+                            <Label x:Name="StatusHint"
+                                   Text="Inicie a medição para acompanhar o ambiente."
+                                   FontSize="12" TextColor="#A9B8C8" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Padding="18" BackgroundColor="#121F30" Stroke="#203249"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 22">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Alerta de ruído" FontSize="15" FontAttributes="Bold"
+                               TextColor="#F4F7FB" />
+                        <Label x:Name="ThresholdLabel" Grid.Column="1" Text="-25 dBFS"
+                               FontSize="13" FontAttributes="Bold" TextColor="#45D6A0" />
+                    </Grid>
+                    <Slider x:Name="ThresholdSlider" Minimum="-60" Maximum="-5" Value="-25"
+                            MinimumTrackColor="#45D6A0" MaximumTrackColor="#34475C"
+                            ThumbColor="#F4F7FB" ValueChanged="OnThresholdChanged" />
+                    <Label Text="Escolha o nível a partir do qual o app sinaliza ruído elevado."
+                           FontSize="12" TextColor="#91A4BA" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button x:Name="ToggleButton" Text="Iniciar medição" Clicked="OnToggleClicked"
+                    BackgroundColor="#45D6A0" TextColor="#07150F" FontSize="16"
+                    FontAttributes="Bold" CornerRadius="16" HeightRequest="56" />
+
+            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                <Label Text="ⓘ" FontSize="16" TextColor="#45D6A0" />
+                <Label Text="Leitura relativa do microfone; não é um sonômetro calibrado."
+                       FontSize="11" TextColor="#91A4BA" VerticalOptions="Center"
+                       HorizontalOptions="Fill" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
