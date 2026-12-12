@@ -1,13 +1,21 @@
 using System.Buffers.Binary;
+using DetectorBarulho.Services;
 using Plugin.Maui.Audio;
 
 namespace DetectorBarulho;
 
 public partial class MainPage : ContentPage
 {
+    private const float MotorcycleDetectionThreshold = 0.2f;
+
     private readonly IAudioStreamer _audioStreamer;
+    private readonly object _analysisBufferLock = new();
+    private readonly List<short> _analysisBuffer = new(YamnetMotorcycleClassifier.CaptureWindowSamples);
+    private readonly SemaphoreSlim _inferenceGate = new(1, 1);
+    private YamnetMotorcycleClassifier? _motorcycleClassifier;
     private bool _isRunning;
     private double? _smoothedLevel;
+    private int _inferenceFaulted;
 
     public MainPage()
     {
@@ -44,6 +52,20 @@ public partial class MainPage : ContentPage
                 return;
             }
 
+            try
+            {
+                _motorcycleClassifier ??= await YamnetMotorcycleClassifier.CreateAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Falha ao carregar o YAMNet: {ex}");
+                SetMotorcycleDetectionStatus("Falha ao carregar o modelo",
+                    "Não foi possível inicializar a detecção por IA.", "#FF7D7D");
+                await DisplayAlertAsync("Erro no modelo de áudio",
+                    $"Não foi possível carregar o YAMNet. {ex.Message}", "OK");
+                return;
+            }
+
             if (!_audioStreamer.CanStreamAudio)
             {
                 SetStatus("Microfone indisponível",
@@ -51,9 +73,16 @@ public partial class MainPage : ContentPage
                 return;
             }
 
+            lock (_analysisBufferLock)
+            {
+                _analysisBuffer.Clear();
+            }
+            Interlocked.Exchange(ref _inferenceFaulted, 0);
             await _audioStreamer.StartAsync();
             _isRunning = true;
             _smoothedLevel = null;
+            SetMotorcycleDetectionStatus("Analisando áudio...",
+                "YAMNet processa o som localmente; o áudio não é salvo.", "#45D6A0");
             ToggleButton.Text = "Parar medição";
             ToggleButton.BackgroundColor = Color.FromArgb("#26374A");
             ToggleButton.TextColor = Color.FromArgb("#F4F7FB");
@@ -69,7 +98,7 @@ public partial class MainPage : ContentPage
             SetStatus("Não foi possível iniciar",
                 "Confira a permissão do microfone e tente novamente.", "#FF7D7D");
             await DisplayAlertAsync("Erro na medição",
-                $"Não foi possível acessar o microfone. {ex.Message}", "OK");
+                $"Não foi possível iniciar a medição. {ex.Message}", "OK");
         }
         finally
         {
@@ -88,6 +117,10 @@ public partial class MainPage : ContentPage
         {
             await _audioStreamer.StopAsync();
             _isRunning = false;
+            lock (_analysisBufferLock)
+            {
+                _analysisBuffer.Clear();
+            }
             ToggleButton.Text = "Iniciar medição";
             ToggleButton.BackgroundColor = Color.FromArgb("#45D6A0");
             ToggleButton.TextColor = Color.FromArgb("#07150F");
@@ -96,6 +129,8 @@ public partial class MainPage : ContentPage
             LiveLabel.TextColor = Color.FromArgb("#A9B8C8");
             SetStatus("Medição pausada",
                 "Inicie novamente quando quiser medir o ambiente.", "#91A4BA");
+            SetMotorcycleDetectionStatus("Parado",
+                "Inicie a medição para analisar o áudio.", "#91A4BA");
         }
         catch (Exception ex)
         {
@@ -132,6 +167,84 @@ public partial class MainPage : ContentPage
 
         var smoothedLevel = _smoothedLevel.Value;
         MainThread.BeginInvokeOnMainThread(() => UpdateLevel(smoothedLevel));
+
+        List<short[]> completedWindows = new();
+        lock (_analysisBufferLock)
+        {
+            for (var index = 0; index < samples; index++)
+            {
+                var sample = BinaryPrimitives.ReadInt16LittleEndian(e.Audio.AsSpan(index * 2, 2));
+                _analysisBuffer.Add(sample);
+
+                if (_analysisBuffer.Count == YamnetMotorcycleClassifier.CaptureWindowSamples)
+                {
+                    completedWindows.Add(_analysisBuffer.ToArray());
+                    _analysisBuffer.Clear();
+                }
+            }
+        }
+
+        foreach (var window in completedWindows)
+        {
+            _ = AnalyzeMotorcycleAsync(window);
+        }
+    }
+
+    private async Task AnalyzeMotorcycleAsync(short[] samples)
+    {
+        if (!_isRunning || Volatile.Read(ref _inferenceFaulted) != 0)
+        {
+            return;
+        }
+
+        await _inferenceGate.WaitAsync();
+        try
+        {
+            var classifier = _motorcycleClassifier;
+            if (classifier is null || !_isRunning)
+            {
+                return;
+            }
+
+            var score = await Task.Run(() => classifier.PredictMotorcycleScore(samples));
+            MainThread.BeginInvokeOnMainThread(() => UpdateMotorcycleDetection(score));
+        }
+        catch (Exception ex)
+        {
+            if (Interlocked.Exchange(ref _inferenceFaulted, 1) == 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"Falha ao classificar áudio com YAMNet: {ex}");
+                MainThread.BeginInvokeOnMainThread(() =>
+                    SetMotorcycleDetectionStatus("Falha na análise do áudio",
+                        "A detecção por IA foi interrompida. Consulte o log de depuração.",
+                        "#FF7D7D"));
+            }
+        }
+        finally
+        {
+            _inferenceGate.Release();
+        }
+    }
+
+    private void UpdateMotorcycleDetection(float score)
+    {
+        if (!_isRunning)
+        {
+            return;
+        }
+
+        var detected = score >= MotorcycleDetectionThreshold;
+        SetMotorcycleDetectionStatus(
+            detected ? $"Moto detectada ({score:P0})" : $"Moto não identificada ({score:P0})",
+            "Classificação de áudio experimental; confirme o resultado no ambiente real.",
+            detected ? "#FFB454" : "#45D6A0");
+    }
+
+    private void SetMotorcycleDetectionStatus(string title, string hint, string color)
+    {
+        MotorcycleDetectionLabel.Text = title;
+        MotorcycleDetectionHint.Text = hint;
+        MotorcycleDetectionLabel.TextColor = Color.FromArgb(color);
     }
 
     private void UpdateLevel(double level)

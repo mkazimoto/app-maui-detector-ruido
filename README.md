@@ -6,11 +6,19 @@ Aplicativo .NET MAUI que usa o microfone do dispositivo para acompanhar a intens
 
 - Medição da intensidade do áudio em dBFS, com indicador visual.
 - Classificação do ambiente como silencioso, moderado ou com ruído elevado.
+- Detecção experimental de sons de motocicleta com o modelo YAMNet.
 - Limite de alerta ajustável na tela.
 - Solicitação de permissão do microfone durante o uso.
-- Captura processada localmente; o app não grava nem envia o áudio.
+- Áudio analisado localmente; o app não grava nem envia as capturas.
 
 > **Importante:** a leitura em dBFS é relativa ao nível digital do sinal do microfone. Ela não é uma medição calibrada em dB SPL e não substitui um sonômetro.
+> A detecção de moto usa a classe `Motorcycle` do YAMNet, um classificador geral treinado com AudioSet; não é um detector especializado nem garante identificar todas as motos. O resultado deve ser validado em condições reais e pode confundir sons semelhantes.
+
+## Detecção de motocicletas
+
+O app analisa janelas de áudio de 0,96 segundo com o modelo [YAMNet ONNX](https://huggingface.co/andrelgomes/yamnet-onnx), usando o ONNX Runtime. O modelo e as classes são processados no dispositivo. A interface indica uma moto quando a pontuação da classe `Motorcycle` alcança 20%; esse valor é um limiar de decisão do app, não uma probabilidade calibrada.
+
+O modelo YAMNet está sob licença Apache-2.0. O arquivo ONNX incluído tem aproximadamente 16 MB.
 
 ## Plataformas
 
@@ -20,7 +28,7 @@ O projeto define alvos para Android, iOS, Mac Catalyst e Windows. A disponibilid
 
 - .NET 10 SDK e workload .NET MAUI para a plataforma desejada.
 - Microfone disponível e permissão de uso concedida.
-- Para Android, Android SDK e um dispositivo/emulador configurado.
+- Para Android, Android 7.0 (API 24) ou superior, Android SDK e um dispositivo/emulador configurado.
 - Para iOS e Mac Catalyst, um Mac com as ferramentas de desenvolvimento Apple.
 
 Restaure os workloads necessários com:
@@ -64,3 +72,4 @@ As declarações de permissão estão configuradas para Android, iOS, Mac Cataly
 
 - .NET MAUI
 - [Plugin.Maui.Audio](https://www.nuget.org/packages/Plugin.Maui.Audio) para captura de áudio em streaming
+- [ONNX Runtime](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime) para inferência local com YAMNet

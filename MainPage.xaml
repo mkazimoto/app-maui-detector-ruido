@@ -57,6 +57,20 @@
                                    FontSize="12" TextColor="#A9B8C8" />
                         </VerticalStackLayout>
                     </Border>
+                    <Border Padding="14,12" BackgroundColor="#172638"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 16">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="DETECÇÃO DE MOTO COM IA" FontSize="10"
+                                   CharacterSpacing="1" FontAttributes="Bold"
+                                   TextColor="#91A4BA" />
+                            <Label x:Name="MotorcycleDetectionLabel" Text="Parado"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="#F4F7FB" />
+                            <Label x:Name="MotorcycleDetectionHint"
+                                   Text="Inicie a medição para analisar o áudio."
+                                   FontSize="12" TextColor="#A9B8C8" />
+                        </VerticalStackLayout>
+                    </Border>
                 </VerticalStackLayout>
             </Border>
 
