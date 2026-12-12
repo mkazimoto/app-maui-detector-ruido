@@ -1,7 +1,8 @@
-<img width="720" height="1600" alt="Screenshot_20261212_113353" src="https://github.com/user-attachments/assets/90b05aef-378f-464e-90ab-889fc5321209" />
 # Detector de Ruído
 
 Aplicativo .NET MAUI que usa o microfone do dispositivo para acompanhar a intensidade sonora do ambiente em tempo real.
+
+<img width="720" height="1600" alt="Screenshot_20261212_113353" src="https://github.com/user-attachments/assets/90b05aef-378f-464e-90ab-889fc5321209" />
 
 ## Recursos
 
