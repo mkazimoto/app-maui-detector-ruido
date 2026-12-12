@@ -6,13 +6,14 @@ namespace DetectorBarulho;
 
 public partial class MainPage : ContentPage
 {
-    private const float MotorcycleDetectionThreshold = 0.2f;
-
     private readonly IAudioStreamer _audioStreamer;
+    private readonly AlertHistoryService _alertHistoryService = new();
     private readonly object _analysisBufferLock = new();
     private readonly List<short> _analysisBuffer = new(YamnetMotorcycleClassifier.CaptureWindowSamples);
     private readonly SemaphoreSlim _inferenceGate = new(1, 1);
     private YamnetMotorcycleClassifier? _motorcycleClassifier;
+    private double _motorcycleDetectionThreshold = 0.2;
+    private bool _motorcycleAlertActive;
     private bool _isRunning;
     private double? _smoothedLevel;
     private int _inferenceFaulted;
@@ -77,6 +78,7 @@ public partial class MainPage : ContentPage
             {
                 _analysisBuffer.Clear();
             }
+            _motorcycleAlertActive = false;
             Interlocked.Exchange(ref _inferenceFaulted, 0);
             await _audioStreamer.StartAsync();
             _isRunning = true;
@@ -207,7 +209,8 @@ public partial class MainPage : ContentPage
             }
 
             var score = await Task.Run(() => classifier.PredictMotorcycleScore(samples));
-            MainThread.BeginInvokeOnMainThread(() => UpdateMotorcycleDetection(score));
+            MainThread.BeginInvokeOnMainThread(async () =>
+                await UpdateMotorcycleDetectionAsync(score));
         }
         catch (Exception ex)
         {
@@ -226,18 +229,87 @@ public partial class MainPage : ContentPage
         }
     }
 
-    private void UpdateMotorcycleDetection(float score)
+    private async Task UpdateMotorcycleDetectionAsync(float score)
     {
         if (!_isRunning)
         {
             return;
         }
 
-        var detected = score >= MotorcycleDetectionThreshold;
+        var detected = score >= _motorcycleDetectionThreshold;
+        if (detected && !_motorcycleAlertActive)
+        {
+            _motorcycleAlertActive = true;
+            var alert = new NoiseAlert
+            {
+                OccurredAt = DateTime.UtcNow,
+                NoiseIntensityDbfs = _smoothedLevel ?? -96,
+                NoiseType = "Moto"
+            };
+
+            try
+            {
+                await _alertHistoryService.AddAsync(alert);
+                await RefreshAlertHistoryAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Falha ao registrar alerta no SQLite: {ex}");
+                await DisplayAlertAsync("Erro no histórico de alertas",
+                    $"Não foi possível salvar o alerta. {ex.Message}", "OK");
+            }
+        }
+        else if (!detected)
+        {
+            _motorcycleAlertActive = false;
+        }
+
         SetMotorcycleDetectionStatus(
             detected ? $"Moto detectada ({score:P0})" : $"Moto não identificada ({score:P0})",
             "Classificação de áudio experimental; confirme o resultado no ambiente real.",
             detected ? "#FFB454" : "#45D6A0");
+    }
+
+    private async Task RefreshAlertHistoryAsync()
+    {
+        var alerts = await _alertHistoryService.GetRecentAsync(20);
+        AlertHistoryList.Children.Clear();
+        AlertHistoryEmpty.IsVisible = alerts.Count == 0;
+
+        foreach (var alert in alerts)
+        {
+            var occurredAt = alert.OccurredAt.ToLocalTime();
+            AlertHistoryList.Children.Add(new Border
+            {
+                Padding = new Thickness(12, 10),
+                BackgroundColor = Color.FromArgb("#172638"),
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle
+                {
+                    CornerRadius = new CornerRadius(14)
+                },
+                Content = new VerticalStackLayout
+                {
+                    Spacing = 3,
+                    Children =
+                    {
+                        new Label
+                        {
+                            Text = $"Moto detectada · {occurredAt:dd/MM/yyyy} às {occurredAt:HH:mm:ss}",
+                            FontSize = 13,
+                            FontAttributes = FontAttributes.Bold,
+                            TextColor = Color.FromArgb("#F4F7FB")
+                        },
+                        new Label
+                        {
+                            Text = $"Intensidade do ruído: {alert.NoiseIntensityDbfs:0.0} dBFS",
+                            FontSize = 12,
+                            TextColor = Color.FromArgb("#A9B8C8")
+                        }
+                    }
+                }
+            });
+        }
     }
 
     private void SetMotorcycleDetectionStatus(string title, string hint, string color)
@@ -282,6 +354,12 @@ public partial class MainPage : ContentPage
         ThresholdLabel.Text = $"{e.NewValue:0} dBFS";
     }
 
+    private void OnMotorcycleThresholdChanged(object? sender, ValueChangedEventArgs e)
+    {
+        _motorcycleDetectionThreshold = e.NewValue / 100;
+        MotorcycleThresholdLabel.Text = $"{e.NewValue:0}%";
+    }
+
     private void SetStatus(string title, string hint, string color)
     {
         StatusLabel.Text = title;
@@ -293,5 +371,21 @@ public partial class MainPage : ContentPage
     {
         await StopMonitoringAsync(showErrors: false);
         base.OnDisappearing();
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+
+        try
+        {
+            await RefreshAlertHistoryAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Falha ao carregar o histórico de alertas: {ex}");
+            await DisplayAlertAsync("Erro no histórico de alertas",
+                $"Não foi possível carregar os alertas salvos. {ex.Message}", "OK");
+        }
     }
 }

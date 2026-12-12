@@ -91,9 +91,40 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border Padding="18" BackgroundColor="#121F30" Stroke="#203249"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 22">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Limite para detecção de moto" FontSize="15"
+                               FontAttributes="Bold" TextColor="#F4F7FB" />
+                        <Label x:Name="MotorcycleThresholdLabel" Grid.Column="1"
+                               Text="20%" FontSize="13" FontAttributes="Bold"
+                               TextColor="#45D6A0" />
+                    </Grid>
+                    <Slider x:Name="MotorcycleThresholdSlider" Minimum="1" Maximum="100"
+                            Value="20" MinimumTrackColor="#45D6A0"
+                            MaximumTrackColor="#34475C" ThumbColor="#F4F7FB"
+                            ValueChanged="OnMotorcycleThresholdChanged" />
+                    <Label Text="Defina a pontuação mínima do YAMNet para registrar uma detecção."
+                           FontSize="12" TextColor="#91A4BA" />
+                </VerticalStackLayout>
+            </Border>
+
             <Button x:Name="ToggleButton" Text="Iniciar medição" Clicked="OnToggleClicked"
                     BackgroundColor="#45D6A0" TextColor="#07150F" FontSize="16"
                     FontAttributes="Bold" CornerRadius="16" HeightRequest="56" />
+
+            <Border Padding="18" BackgroundColor="#121F30" Stroke="#203249"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 22">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Histórico de alertas" FontSize="16"
+                           FontAttributes="Bold" TextColor="#F4F7FB" />
+                    <Label x:Name="AlertHistoryEmpty"
+                           Text="Alertas de moto detectada aparecerão aqui."
+                           FontSize="12" TextColor="#91A4BA" />
+                    <VerticalStackLayout x:Name="AlertHistoryList" Spacing="8" />
+                </VerticalStackLayout>
+            </Border>
 
             <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
                 <Label Text="ⓘ" FontSize="16" TextColor="#45D6A0" />

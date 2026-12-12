@@ -10,6 +10,7 @@ Aplicativo .NET MAUI que usa o microfone do dispositivo para acompanhar a intens
 - Classificação do ambiente como silencioso, moderado ou com ruído elevado.
 - Detecção experimental de sons de motocicleta com o modelo YAMNet.
 - Limite de alerta ajustável na tela.
+- Histórico local em SQLite das detecções de moto, com data, hora e intensidade do ruído.
 - Solicitação de permissão do microfone durante o uso.
 - Áudio analisado localmente; o app não grava nem envia as capturas.
 
@@ -18,9 +19,11 @@ Aplicativo .NET MAUI que usa o microfone do dispositivo para acompanhar a intens
 
 ## Detecção de motocicletas
 
-O app analisa janelas de áudio de 0,96 segundo com o modelo [YAMNet ONNX](https://huggingface.co/andrelgomes/yamnet-onnx), usando o ONNX Runtime. O modelo e as classes são processados no dispositivo. A interface indica uma moto quando a pontuação da classe `Motorcycle` alcança 20%; esse valor é um limiar de decisão do app, não uma probabilidade calibrada.
+O app analisa janelas de áudio de 0,96 segundo com o modelo [YAMNet ONNX](https://huggingface.co/andrelgomes/yamnet-onnx), usando o ONNX Runtime. O modelo e as classes são processados no dispositivo. O limite de detecção da classe `Motorcycle` é ajustável de 1% a 100% na tela e começa em 20%. Essa pontuação é um limiar de decisão do app, não uma probabilidade calibrada.
 
 O modelo YAMNet está sob licença Apache-2.0. O arquivo ONNX incluído tem aproximadamente 16 MB.
+
+Quando o YAMNet detecta uma moto, o app registra um alerta no banco SQLite local e exibe até os 20 registros mais recentes com data, hora e intensidade em dBFS. Uma detecção contínua gera apenas um registro; um novo alerta é criado após a moto deixar de ser identificada e ser detectada novamente.
 
 ## Plataformas
 
