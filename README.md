@@ -7,6 +7,7 @@ Aplicativo .NET MAUI que usa o microfone do dispositivo para acompanhar a intens
 ## Recursos
 
 - Medição da intensidade do áudio em dBFS, com indicador visual.
+- Gráfico em tempo real da intensidade sonora nos últimos 60 segundos da medição.
 - Classificação do ambiente como silencioso, moderado ou com ruído elevado.
 - Detecção experimental de sons de motocicleta com o modelo YAMNet.
 - Limite de alerta ajustável na tela.
@@ -68,6 +69,7 @@ dotnet build DetectorBarulho.csproj -f net10.0-windows10.0.19041.0
 4. Toque em **Parar medição** para encerrar a captura.
 
 O app também encerra a medição quando a tela é fechada.
+O gráfico da linha do tempo é temporário: exibe apenas a sessão atual e não salva as amostras.
 
 ## Permissões de microfone
 

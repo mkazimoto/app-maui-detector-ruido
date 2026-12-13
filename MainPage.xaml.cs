@@ -11,8 +11,11 @@ public partial class MainPage : ContentPage
     private readonly object _analysisBufferLock = new();
     private readonly List<short> _analysisBuffer = new(YamnetMotorcycleClassifier.CaptureWindowSamples);
     private readonly SemaphoreSlim _inferenceGate = new(1, 1);
+    private readonly NoiseTimelineDrawable _noiseTimelineDrawable = new();
+    private readonly System.Diagnostics.Stopwatch _timelineStopwatch = new();
     private YamnetMotorcycleClassifier? _motorcycleClassifier;
     private double _motorcycleDetectionThreshold = 0.2;
+    private double _lastTimelineSampleSeconds = double.NegativeInfinity;
     private bool _motorcycleAlertActive;
     private bool _isRunning;
     private double? _smoothedLevel;
@@ -22,6 +25,7 @@ public partial class MainPage : ContentPage
     {
         InitializeComponent();
 
+        NoiseTimelineChart.Drawable = _noiseTimelineDrawable;
         _audioStreamer = AudioManager.Current.CreateStreamer();
         _audioStreamer.Options.SampleRate = 44100;
         _audioStreamer.Options.Channels = ChannelType.Mono;
@@ -80,8 +84,13 @@ public partial class MainPage : ContentPage
             }
             _motorcycleAlertActive = false;
             Interlocked.Exchange(ref _inferenceFaulted, 0);
+            _noiseTimelineDrawable.Clear();
+            NoiseTimelineChart.Invalidate();
+            NoiseTimelineEmpty.IsVisible = true;
+            _lastTimelineSampleSeconds = double.NegativeInfinity;
             await _audioStreamer.StartAsync();
             _isRunning = true;
+            _timelineStopwatch.Restart();
             _smoothedLevel = null;
             SetMotorcycleDetectionStatus("Analisando áudio...",
                 "YAMNet processa o som localmente; o áudio não é salvo.", "#45D6A0");
@@ -119,6 +128,7 @@ public partial class MainPage : ContentPage
         {
             await _audioStreamer.StopAsync();
             _isRunning = false;
+            _timelineStopwatch.Stop();
             lock (_analysisBufferLock)
             {
                 _analysisBuffer.Clear();
@@ -328,6 +338,15 @@ public partial class MainPage : ContentPage
 
         LevelLabel.Text = $"{level:0.0}";
         LevelMeter.Progress = Math.Clamp((level + 60) / 60, 0, 1);
+
+        var elapsedSeconds = _timelineStopwatch.Elapsed.TotalSeconds;
+        if (elapsedSeconds - _lastTimelineSampleSeconds >= 1)
+        {
+            _noiseTimelineDrawable.AddSample(elapsedSeconds, level);
+            _lastTimelineSampleSeconds = elapsedSeconds;
+            NoiseTimelineEmpty.IsVisible = false;
+            NoiseTimelineChart.Invalidate();
+        }
 
         if (level >= ThresholdSlider.Value)
         {

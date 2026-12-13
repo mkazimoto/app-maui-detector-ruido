@@ -76,6 +76,22 @@
 
             <Border Padding="18" BackgroundColor="#121F30" Stroke="#203249"
                     StrokeThickness="1" StrokeShape="RoundRectangle 22">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Linha do tempo" FontSize="16"
+                           FontAttributes="Bold" TextColor="#F4F7FB" />
+                    <Label Text="Intensidade do ruído · últimos 60 segundos · dBFS"
+                           FontSize="12" TextColor="#91A4BA" />
+                    <GraphicsView x:Name="NoiseTimelineChart" HeightRequest="190"
+                                  HorizontalOptions="Fill" />
+                    <Label x:Name="NoiseTimelineEmpty"
+                           Text="Inicie a medição para preencher o gráfico."
+                           FontSize="12" TextColor="#91A4BA"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Padding="18" BackgroundColor="#121F30" Stroke="#203249"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 22">
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto">
                         <Label Text="Alerta de ruído" FontSize="15" FontAttributes="Bold"
